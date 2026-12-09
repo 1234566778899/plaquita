@@ -138,7 +138,7 @@ function Checkout({ placa, rejected }: { placa: string; rejected: boolean }) {
               <p className="mt-0.5 text-sm text-muted">Robo, captura, papeletas, deudas, SOAT, siniestros y revisión técnica</p>
             </div>
             <div className="text-right">
-              <p className="font-display text-4xl font-extrabold leading-none tracking-tight">{formatPrice()}</p>
+              <p className="whitespace-nowrap font-display text-4xl font-semibold leading-none tracking-tight">{formatPrice()}</p>
               <p className="mt-1 text-xs text-muted">pago único</p>
             </div>
           </div>

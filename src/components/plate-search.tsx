@@ -5,7 +5,15 @@ import { useId, useState, useTransition } from "react";
 import { formatPlate, isValidPlate, normalizePlate } from "@/lib/plate";
 import { IconArrow } from "./icons";
 
-export function PlateSearch({ autoFocus = false, tone = "light" }: { autoFocus?: boolean; tone?: "light" | "dark" }) {
+export function PlateSearch({
+  autoFocus = false,
+  tone = "light",
+  variant = "default",
+}: {
+  autoFocus?: boolean;
+  tone?: "light" | "dark";
+  variant?: "default" | "compact";
+}) {
   const router = useRouter();
   const id = useId();
   const [value, setValue] = useState("");
@@ -36,6 +44,38 @@ export function PlateSearch({ autoFocus = false, tone = "light" }: { autoFocus?:
 
   const dark = tone === "dark";
 
+  if (variant === "compact") {
+    return (
+      <form onSubmit={onSubmit} noValidate className="flex w-full items-center gap-2 md:w-auto">
+        <label htmlFor={id} className="sr-only">
+          Placa del vehículo
+        </label>
+        <input
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="ABC-123"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={8}
+          aria-invalid={!!error}
+          title={error ?? undefined}
+          className={`h-11 min-w-0 flex-1 rounded-full border bg-white px-5 text-center font-plate text-xl font-bold uppercase tracking-[0.14em] outline-none transition focus:ring-4 focus:ring-accent/20 md:w-44 md:flex-none ${
+            error ? "border-bad" : "border-line-2 focus:border-accent"
+          }`}
+        />
+        <button
+          type="submit"
+          disabled={pending}
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-accent px-5 text-sm font-semibold text-white transition hover:bg-[#1c48c4] disabled:opacity-70"
+        >
+          {pending ? "Buscando…" : "Consultar"}
+        </button>
+      </form>
+    );
+  }
+
   return (
     <form onSubmit={onSubmit} noValidate className="w-full max-w-xl">
       <label htmlFor={id} className={`mb-2 block text-sm font-medium ${dark ? "text-paper/80" : "text-ink-2"}`}>
@@ -43,7 +83,7 @@ export function PlateSearch({ autoFocus = false, tone = "light" }: { autoFocus?:
       </label>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
         <div
-          className={`relative flex-1 overflow-hidden rounded-xl border-2 bg-white shadow-[var(--shadow-plate)] transition focus-within:ring-4 focus-within:ring-signal/60 ${
+          className={`relative flex-1 overflow-hidden rounded-2xl border-2 bg-white shadow-[0_20px_40px_-28px_rgb(11_13_18/0.5)] transition focus-within:ring-4 focus-within:ring-accent/20 ${
             error ? "border-bad" : "border-ink"
           }`}
         >
@@ -69,11 +109,11 @@ export function PlateSearch({ autoFocus = false, tone = "light" }: { autoFocus?:
         <button
           type="submit"
           disabled={pending}
-          className="group inline-flex h-[4.5rem] items-center justify-center gap-2 rounded-xl bg-signal px-7 font-display text-lg font-bold text-ink shadow-[0_10px_24px_-12px_rgb(138_90_0/0.8)] transition hover:-translate-y-0.5 hover:bg-[#ffd25c] active:translate-y-0 disabled:opacity-70"
+          className="group inline-flex h-[4.5rem] items-center justify-center gap-2 rounded-2xl bg-accent px-8 font-display text-lg font-semibold text-white shadow-[0_14px_30px_-14px_rgb(36_87_230/0.9)] transition hover:-translate-y-0.5 hover:bg-[#1c48c4] active:translate-y-0 disabled:opacity-70"
         >
           {pending ? (
             <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink/30 border-t-ink" />
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
               Buscando…
             </>
           ) : (

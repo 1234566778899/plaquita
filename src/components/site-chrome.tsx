@@ -4,13 +4,13 @@ import { Logo } from "./logo";
 
 export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur-md">
+    <header className="no-print sticky top-0 z-30 border-b border-line/70 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
         {!minimal && (
           <nav className="hidden items-center gap-7 text-sm text-muted md:flex" aria-label="Principal">
-            <Link href="/#incluye" className="transition-colors hover:text-ink">Qué incluye</Link>
-            <Link href="/#como-funciona" className="transition-colors hover:text-ink">Cómo funciona</Link>
+            <Link href="/#por-que" className="transition-colors hover:text-ink">Por qué consultar</Link>
+            <Link href="/#reporte" className="transition-colors hover:text-ink">El reporte</Link>
             <Link href="/#precio" className="transition-colors hover:text-ink">Precio</Link>
             <Link href="/#preguntas" className="transition-colors hover:text-ink">Preguntas</Link>
             <Link href="/ejemplo" className="transition-colors hover:text-ink">Ver ejemplo</Link>
@@ -18,7 +18,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
         )}
         <Link
           href="/#consultar"
-          className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
+          className="rounded-full bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-[#1c48c4]"
         >
           Consultar placa
         </Link>
@@ -30,7 +30,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
 export function SiteFooter() {
   const wa = whatsappLink(`Hola, tengo una consulta sobre ${site.name}`);
   return (
-    <footer className="no-print mt-auto border-t border-line bg-paper-2/60">
+    <footer className="no-print mt-auto border-t border-line bg-white">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="max-w-sm">
           <Logo className="h-7 w-auto" />
@@ -59,8 +59,8 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-5 py-5 text-xs leading-relaxed text-faint">
-          {site.name} es un servicio independiente. No está afiliado a SUNARP, al MTC, a la SBS ni a ninguna
-          aseguradora. La información proviene de registros públicos consultados a través de proveedores de datos y
+          {site.name} es un servicio independiente. No está afiliado a SUNARP, al MTC, a la SBS, al SAT, a SUTRAN ni a
+          ninguna aseguradora. La información proviene de registros públicos consultados a través de proveedores de datos y
           puede tener retrasos o errores de la fuente original. Verifica siempre los documentos originales antes de
           comprar.
           {(site.legalName || site.ruc) && (

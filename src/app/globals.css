@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f3efe6;
-  --color-paper-2: #e9e3d6;
-  --color-card: #fffdf8;
-  --color-ink: #111519;
-  --color-ink-2: #262c33;
-  --color-muted: #5c6470;
-  --color-faint: #8a9099;
-  --color-line: #ddd6c8;
-  --color-line-2: #cfc7b6;
+  --color-paper: #fbfbfd;
+  --color-paper-2: #f1f2f5;
+  --color-card: #ffffff;
+  --color-ink: #0b0d12;
+  --color-ink-2: #23262d;
+  --color-muted: #5f636b;
+  --color-faint: #8d9098;
+  --color-line: #e5e6ea;
+  --color-line-2: #d3d5db;
 
+  --color-accent: #2457e6;
+  --color-accent-soft: #e8eefd;
   --color-signal: #ffc93c;
   --color-signal-deep: #8a5a00;
 
@@ -26,7 +28,7 @@
 }
 
 @theme inline {
-  --font-display: var(--font-bricolage);
+  --font-display: var(--font-geist);
   --font-sans: var(--font-instrument);
   --font-mono: var(--font-jetbrains);
   --font-plate: var(--font-barlow);
@@ -105,5 +107,23 @@ body {
   }
   .print-flat {
     box-shadow: none !important;
+  }
+}
+
+/* Portada: revelado suave al hacer scroll */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
