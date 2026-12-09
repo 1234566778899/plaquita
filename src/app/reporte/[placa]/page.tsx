@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CheckoutButton } from "@/components/checkout-button";
+import { ReportProgress } from "@/components/report-progress";
 import { FullReportView } from "@/components/full-report";
 import { IconAlert, IconChat, IconCheck, IconClock, IconDoc, IconLock, IconShield } from "@/components/icons";
 import { PlateBadge } from "@/components/plate-badge";
@@ -56,7 +57,12 @@ async function Report({
   if (orderId) {
     const state = await checkPayment(orderId, placa);
     console.log(JSON.stringify({ event: "payment_check", placa, orderId, state }));
-    if (state === "approved") return <PaidReport placa={placa} orderId={orderId} />;
+    if (state === "approved")
+      return (
+        <Suspense fallback={<ReportProgress placa={placa} />}>
+          <PaidReport placa={placa} orderId={orderId} />
+        </Suspense>
+      );
     if (state === "pending") return <PendingPayment placa={placa} />;
     rejected = state === "rejected";
   }
@@ -307,10 +313,9 @@ function DemoBanner() {
 
 function Skeleton() {
   return (
-    <div className="mx-auto max-w-xl animate-pulse" aria-label="Cargando">
-      <div className="mx-auto h-6 w-64 rounded bg-paper-2" />
-      <div className="mx-auto mt-8 h-12 w-80 max-w-full rounded-lg bg-paper-2" />
-      <div className="mt-8 h-[30rem] rounded-3xl border border-line bg-card" />
+    <div className="flex flex-col items-center py-24 text-center" role="status" aria-live="polite">
+      <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-accent/20 border-t-accent" aria-hidden />
+      <p className="mt-4 text-sm text-muted">Cargando…</p>
     </div>
   );
 }

@@ -127,3 +127,23 @@ body {
     transition: none;
   }
 }
+
+/* Brillo que recorre la barra de avance del reporte */
+.progress-sheen {
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.55) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-sheen {
+    animation: none;
+  }
+}
