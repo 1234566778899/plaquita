@@ -89,7 +89,7 @@ export function PlateSearch({ autoFocus = false, tone = "light" }: { autoFocus?:
         role="alert"
         className={`mt-2 min-h-5 text-sm ${error ? "text-bad" : dark ? "text-paper/60" : "text-muted"}`}
       >
-        {error ?? "Vista previa gratis. Sin registrarte."}
+        {error ?? "Sin registrarte. Ves el precio antes de pagar."}
       </p>
     </form>
   );

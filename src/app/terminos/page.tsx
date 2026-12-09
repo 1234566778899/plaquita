@@ -13,7 +13,7 @@ export default function Terminos() {
       <h2>1. Qué ofrecemos</h2>
       <p>
         {site.name} reúne información pública sobre vehículos registrados en el Perú (datos del registro vehicular, SOAT y
-        revisión técnica) y la presenta en un reporte. La vista previa es gratuita; el reporte completo cuesta{" "}
+        revisión técnica) y la presenta en un reporte. El reporte completo cuesta{" "}
         {formatPrice()} por placa.
       </p>
       <h2>2. Origen y exactitud de la información</h2>

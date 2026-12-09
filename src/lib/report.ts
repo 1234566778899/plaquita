@@ -1,4 +1,7 @@
 import {
+  demoInspections,
+  demoSoat,
+  demoVehicle,
   getInspections,
   getSoat,
   getVehicle,
@@ -25,10 +28,20 @@ export type FullReportData = {
   generated: string;
 };
 
-export async function buildReport(placa: string): Promise<FullReportData | null> {
-  const [v, s, r] = await Promise.allSettled([getVehicle(placa), getSoat(placa), getInspections(placa)]);
-  const vehicle = v.status === "fulfilled" ? v.value : undefined;
-  if (!vehicle) return null;
+export type BuildResult = FullReportData | "not_found" | "unavailable";
+
+/** `example: true` arma el reporte de muestra con datos ficticios (no gasta créditos). */
+export async function buildReport(placa: string, { example = false } = {}): Promise<BuildResult> {
+  const [v, s, r] = example
+    ? ([
+        { status: "fulfilled", value: demoVehicle(placa) },
+        { status: "fulfilled", value: demoSoat(placa) },
+        { status: "fulfilled", value: demoInspections(placa) },
+      ] as const)
+    : await Promise.allSettled([getVehicle(placa), getSoat(placa), getInspections(placa)]);
+  if (v.status === "rejected") return "unavailable";
+  const vehicle = v.value;
+  if (!vehicle) return "not_found";
 
   const soat = s.status === "fulfilled" ? s.value : undefined;
   const inspections =

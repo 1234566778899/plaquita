@@ -1,27 +1,21 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { connection } from "next/server";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { CheckoutButton } from "@/components/checkout-button";
-import { IconAlert, IconCar, IconChat, IconCheck, IconClock, IconLock, IconShield, IconWrench } from "@/components/icons";
+import { FullReportView } from "@/components/full-report";
+import { IconAlert, IconChat, IconCheck, IconClock, IconDoc, IconLock, IconShield } from "@/components/icons";
 import { PlateBadge } from "@/components/plate-badge";
 import { PlateSearch } from "@/components/plate-search";
-import { PdfButton } from "@/components/pdf-button";
-import { Notice, Row, Section, StatusPill } from "@/components/report-ui";
+import { Notice } from "@/components/report-ui";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { formatPrice, site, whatsappLink } from "@/lib/config";
+import { StateCard } from "@/components/state-card";
+import { formatPrice, whatsappLink } from "@/lib/config";
+import { reportIncludes } from "@/lib/includes";
 import { checkPayment, isDemoPayments } from "@/lib/mercadopago";
 import { formatPlate, isValidPlate, normalizePlate } from "@/lib/plate";
-import { takePreviewSlot } from "@/lib/rate-limit";
-import { buildReport, titleCase } from "@/lib/report";
-import {
-  DataUnavailableError,
-  formatDate,
-  getVehicle,
-  isDemoData,
-  type Vehicle,
-} from "@/lib/vehicle-data";
+import { buildReport } from "@/lib/report";
+import { isDemoData } from "@/lib/vehicle-data";
 
 export const metadata: Metadata = {
   title: "Reporte vehicular",
@@ -33,8 +27,8 @@ export default function Page(props: PageProps<"/reporte/[placa]">) {
     <>
       <SiteHeader minimal />
       <main className="paper-grain flex-1">
-        <div className="mx-auto max-w-6xl px-5 pb-28 pt-8 md:pt-12">
-          <Suspense fallback={<ReportSkeleton />}>
+        <div className="mx-auto max-w-6xl px-5 pb-20 pt-8 md:pt-12">
+          <Suspense fallback={<Skeleton />}>
             <Report params={props.params} searchParams={props.searchParams} />
           </Suspense>
         </div>
@@ -51,355 +45,206 @@ async function Report({
   params: PageProps<"/reporte/[placa]">["params"];
   searchParams: PageProps<"/reporte/[placa]">["searchParams"];
 }) {
-  await connection(); // el reporte siempre se arma en el momento (fechas, pagos, límites)
-  const placa = normalizePlate(decodeURIComponent((await params).placa));
-  if (!isValidPlate(placa)) return <InvalidPlate raw={(await params).placa} />;
+  await connection(); // siempre en el momento: pagos y fechas
+  const raw = (await params).placa;
+  const placa = normalizePlate(decodeURIComponent(raw));
+  if (!isValidPlate(placa)) return <InvalidPlate raw={raw} />;
 
-  const sp = await searchParams;
-  const paymentId = String(sp.order_id ?? "");
+  const orderId = String((await searchParams).order_id ?? "");
+  let rejected = false;
 
-  let paymentNote: "rejected" | null = null;
-  if (paymentId) {
-    const state = await checkPayment(paymentId, placa);
-    console.log(JSON.stringify({ event: "payment_check", placa, paymentId, state }));
-    if (state === "approved") return <FullReport placa={placa} paymentId={paymentId} />;
+  if (orderId) {
+    const state = await checkPayment(orderId, placa);
+    console.log(JSON.stringify({ event: "payment_check", placa, orderId, state }));
+    if (state === "approved") return <PaidReport placa={placa} orderId={orderId} />;
     if (state === "pending") return <PendingPayment placa={placa} />;
-    if (state === "rejected") paymentNote = "rejected";
+    rejected = state === "rejected";
   }
 
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  const gate = isDemoData() ? "ok" : takePreviewSlot(ip);
-  console.log(JSON.stringify({ event: "preview", placa, gate }));
-
-  let vehicle: Vehicle | null | undefined;
-  if (gate === "ok") {
-    try {
-      vehicle = await getVehicle(placa);
-    } catch (e) {
-      if (!(e instanceof DataUnavailableError)) throw e;
-      vehicle = undefined;
-    }
-    if (vehicle === null) return <NotFound placa={placa} />;
-  }
-
-  return <Preview placa={placa} vehicle={vehicle ?? undefined} paymentNote={paymentNote} />;
+  // Antes de pagar no consultamos nada: no se revelan datos ni se gastan créditos.
+  console.log(JSON.stringify({ event: "checkout_view", placa }));
+  return <Checkout placa={placa} rejected={rejected} />;
 }
 
 // ---------------------------------------------------------------------------
-// Vista previa gratis
+// Página de pago
 // ---------------------------------------------------------------------------
 
-function mask(value: string) {
-  if (!value) return "—";
-  if (value.length <= 6) return "•".repeat(value.length);
-  return `${value.slice(0, 3)}${"•".repeat(value.length - 7)}${value.slice(-4)}`;
-}
-
-function Preview({
-  placa,
-  vehicle,
-  paymentNote,
-}: {
-  placa: string;
-  vehicle: Vehicle | undefined;
-  paymentNote: "rejected" | null;
-}) {
-  const title = vehicle ? titleCase(`${vehicle.marca} ${vehicle.modelo}`) : "Vehículo encontrado";
-  const cta = `Ver reporte completo · ${formatPrice()}`;
-
+function Steps() {
+  const steps = ["Placa", "Pago", "Reporte"];
   return (
-    <>
+    <ol className="mx-auto flex max-w-sm items-center justify-center gap-2 text-xs font-medium" aria-label="Progreso">
+      {steps.map((s, i) => {
+        const done = i === 0;
+        const current = i === 1;
+        return (
+          <li key={s} className="flex items-center gap-2">
+            <span
+              className={`grid h-6 w-6 place-items-center rounded-full border text-[11px] ${
+                done ? "border-ok bg-ok text-white" : current ? "border-ink bg-ink text-paper" : "border-line-2 text-faint"
+              }`}
+              aria-current={current ? "step" : undefined}
+            >
+              {done ? <IconCheck width={13} height={13} /> : i + 1}
+            </span>
+            <span className={current ? "text-ink" : "text-muted"}>{s}</span>
+            {i < steps.length - 1 && <span className="mx-1 h-px w-8 bg-line-2" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Checkout({ placa, rejected }: { placa: string; rejected: boolean }) {
+  const groups = [...new Set(reportIncludes.map((i) => i.group))];
+  return (
+    <div className="mx-auto max-w-xl">
       <DemoBanner />
-      {paymentNote === "rejected" && (
-        <div className="mb-6">
+      <Steps />
+
+      <div className="rise mt-8 text-center">
+        <h1 className="font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">
+          Confirma y obtén tu reporte
+        </h1>
+        <p className="mx-auto mt-3 max-w-md text-muted">
+          Al pagar consultamos los registros públicos y te mostramos el reporte completo al instante.
+        </p>
+      </div>
+
+      {rejected && (
+        <div className="mt-6">
           <Notice tone="bad" icon={<IconAlert className="text-bad" />} title="El pago no se completó">
             No se realizó ningún cobro. Puedes intentarlo otra vez con otro medio de pago.
           </Notice>
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-5">
-          <header className="rise flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.16em] text-signal-deep">Vista previa gratuita</p>
-              <h1 className="mt-2 font-display text-4xl font-extrabold tracking-[-0.025em] sm:text-5xl">{title}</h1>
-              {vehicle?.color && <p className="mt-1 text-lg text-muted">{titleCase(vehicle.color)}</p>}
-            </div>
-            <PlateBadge plate={placa} size="md" />
-          </header>
-
-          {vehicle === undefined && (
-            <Notice tone="warn" icon={<IconClock className="text-warn" />} title="La vista previa gratuita está en pausa">
-              Recibimos muchas consultas en este momento. Puedes obtener el reporte completo de{" "}
-              <strong>{formatPlate(placa)}</strong> ahora mismo o volver a intentar la vista previa en una hora.
-            </Notice>
-          )}
-
-          <Section
-            icon={<IconCar width={18} height={18} />}
-            eyebrow="Registro vehicular"
-            title="Identidad del vehículo"
-            aside={vehicle ? <StatusPill v={{ tone: "ok", label: "Encontrado" }} /> : undefined}
-          >
-            <dl>
-              <Row label="Marca" value={vehicle ? vehicle.marca : <Locked w="w-24" />} />
-              <Row label="Modelo" value={vehicle ? vehicle.modelo : <Locked w="w-28" />} />
-              <Row label="Color" value={vehicle ? vehicle.color : <Locked w="w-20" />} />
-              <Row label="N° de serie" mono value={<LockedValue text={vehicle ? mask(vehicle.serie) : "•••••••••••••"} />} />
-              <Row label="VIN" mono value={<LockedValue text={vehicle ? mask(vehicle.vin) : "•••••••••••••"} />} />
-              <Row label="N° de motor" mono value={<LockedValue text={vehicle ? mask(vehicle.motor) : "••••••••"} />} />
-            </dl>
-          </Section>
-
-          <LockedSection icon={<IconShield width={18} height={18} />} eyebrow="Seguro obligatorio" title="SOAT" rows={["Estado", "Aseguradora", "N° de póliza", "Vigencia"]} />
-          <LockedSection icon={<IconWrench width={18} height={18} />} eyebrow="Inspección técnica" title="Revisión técnica" rows={["Último certificado", "Resultado", "Vigente hasta", "Historial"]} />
-        </div>
-
-        <aside className="lg:sticky lg:top-24 lg:self-start">
-          <PurchaseCard placa={placa} cta={cta} />
-        </aside>
-      </div>
-
-      {/* Barra fija en móvil para que el botón de pago siempre esté a mano */}
-      <div className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 p-3 backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center gap-3">
-          <div className="shrink-0">
-            <p className="text-xs text-muted">Reporte completo</p>
-            <p className="font-display text-xl font-extrabold leading-none">{formatPrice()}</p>
+      <div className="rise rise-2 mt-8 overflow-hidden rounded-3xl border border-line bg-card shadow-[var(--shadow-card)]">
+        <div className="flex flex-col items-center border-b border-dashed border-line px-6 pb-6 pt-7">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-faint">Tu vehículo</p>
+          <div className="mt-3">
+            <PlateBadge plate={placa} size="lg" />
           </div>
-          <CheckoutButton placa={placa} label="Desbloquear" className="flex-1" />
+          <Link href="/#consultar" className="mt-3 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+            Cambiar placa
+          </Link>
+        </div>
+
+        <div className="px-6 py-6">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="font-display text-lg font-bold">Reporte vehicular completo</p>
+              <p className="mt-0.5 text-sm text-muted">Vehículo, SOAT y revisión técnica</p>
+            </div>
+            <div className="text-right">
+              <p className="font-display text-4xl font-extrabold leading-none tracking-tight">{formatPrice()}</p>
+              <p className="mt-1 text-xs text-muted">pago único</p>
+            </div>
+          </div>
+
+          <details className="group mt-4 rounded-xl border border-line bg-paper/50">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              Qué incluye
+              <span className="text-muted transition group-open:rotate-180">▾</span>
+            </summary>
+            <div className="grid gap-4 border-t border-line px-4 py-4 sm:grid-cols-2">
+              {groups.map((g) => (
+                <div key={g}>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-faint">{g}</p>
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {reportIncludes
+                      .filter((i) => i.group === g)
+                      .map((i) => (
+                        <li key={i.title} className="flex gap-2">
+                          <IconCheck width={16} height={16} className="mt-0.5 shrink-0 text-ok" />
+                          {i.title}
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </details>
+
+          <div className="mt-4 flex gap-3 rounded-xl border border-ok/20 bg-ok-soft/60 px-4 py-3 text-sm text-ink-2">
+            <IconLock width={18} height={18} className="mt-0.5 shrink-0 text-ok" />
+            <p>
+              <strong className="text-ink">Pago 100% seguro con Mercado Pago.</strong> Paga con tarjeta o con tu saldo de
+              Mercado Pago. Nunca vemos ni guardamos los datos de tu tarjeta.
+            </p>
+          </div>
+
+          <CheckoutButton placa={placa} label={`Pagar ${formatPrice()} y ver mi reporte`} className="mt-5" />
+          <p className="mt-3 text-center text-xs text-muted">
+            Si no podemos generar tu reporte, te devolvemos el dinero.
+          </p>
         </div>
       </div>
-    </>
-  );
-}
 
-function PurchaseCard({ placa, cta }: { placa: string; cta: string }) {
-  return (
-    <div className="rise rise-2 rounded-2xl border-2 border-ink bg-card p-6 shadow-[var(--shadow-card)]">
-      <p className="font-display text-lg font-bold">Desbloquea el reporte completo</p>
-      <p className="mt-1 text-sm text-muted">
-        de la placa <strong className="text-ink">{formatPlate(placa)}</strong>
-      </p>
-      <p className="mt-5 flex items-baseline gap-2">
-        <span className="font-display text-5xl font-extrabold tracking-tight">{formatPrice()}</span>
-        <span className="text-sm text-muted">pago único</span>
-      </p>
-      <ul className="mt-5 space-y-2.5 text-sm">
-        {["Serie, VIN y motor completos", "SOAT: estado, aseguradora y vencimiento", "Revisión técnica e historial", "PDF y enlace para volver a verlo"].map((t) => (
-          <li key={t} className="flex gap-2">
-            <IconCheck width={17} height={17} className="mt-0.5 shrink-0 text-ok" />
-            {t}
+      <ul className="mt-6 grid grid-cols-3 gap-3 text-center text-xs text-ink-2">
+        {[
+          { icon: <IconClock width={18} height={18} />, t: "Listo en segundos" },
+          { icon: <IconDoc width={18} height={18} />, t: "PDF descargable" },
+          { icon: <IconShield width={18} height={18} />, t: "Devolución garantizada" },
+        ].map((b) => (
+          <li key={b.t} className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-card/70 px-2 py-3">
+            <span className="text-ink">{b.icon}</span>
+            {b.t}
           </li>
         ))}
       </ul>
-      <CheckoutButton placa={placa} label={cta} className="mt-6" />
-      <div className="mt-4 flex items-center justify-center gap-2 text-xs text-muted">
-        <IconShield width={15} height={15} />
-        Pago procesado por Mercado Pago
-      </div>
-      <p className="mt-4 border-t border-dashed border-line pt-4 text-xs leading-relaxed text-faint">
-        Si no podemos generar tu reporte, te devolvemos el dinero.
+
+      <p className="mt-6 text-center text-sm">
+        <Link href="/ejemplo" className="font-medium underline underline-offset-4 hover:text-signal-deep">
+          Ver un reporte de ejemplo
+        </Link>
       </p>
     </div>
   );
 }
 
-function Locked({ w }: { w: string }) {
-  return <span className={`inline-block h-3.5 rounded bg-paper-2 align-middle ${w}`} />;
-}
-
-function LockedValue({ text }: { text: string }) {
-  return (
-    <span className="inline-flex items-center gap-2 text-muted">
-      {text}
-      <IconLock width={14} height={14} className="text-faint" />
-    </span>
-  );
-}
-
-function LockedSection({ icon, eyebrow, title, rows }: { icon: React.ReactNode; eyebrow: string; title: string; rows: string[] }) {
-  return (
-    <div className="relative">
-      <Section icon={icon} eyebrow={eyebrow} title={title} aside={<IconLock width={18} height={18} className="text-faint" />}>
-        <dl className="locked-blur" aria-hidden>
-          {rows.map((r, i) => (
-            <Row key={r} label={r} value={<span className="inline-block h-3.5 rounded bg-ink/15" style={{ width: `${55 + ((i * 23) % 40)}%` }} />} />
-          ))}
-        </dl>
-      </Section>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[4.5rem] grid place-items-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-sm font-medium shadow-[var(--shadow-card)]">
-          <IconLock width={15} height={15} />
-          Incluido en el reporte completo
-        </span>
-      </div>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------------------
-// Reporte completo (pagado)
+// Reporte pagado y estados
 // ---------------------------------------------------------------------------
 
-async function FullReport({ placa, paymentId }: { placa: string; paymentId: string }) {
+async function PaidReport({ placa, orderId }: { placa: string; orderId: string }) {
   const report = await buildReport(placa);
-  if (!report) return <PaidError placa={placa} paymentId={paymentId} />;
-  const { vehicle, soat, inspections, latest, soatV, rtV, alerts, generated } = report;
-
+  if (report === "not_found") return <PaidNotFound placa={placa} orderId={orderId} />;
+  if (report === "unavailable") return <PaidError placa={placa} orderId={orderId} />;
   return (
     <>
       <DemoBanner />
-      <header className="rise flex flex-col items-start gap-6 border-b border-line pb-8 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-ok-soft px-3 py-1 text-xs font-semibold text-ok">
-            <IconCheck width={14} height={14} /> Reporte completo
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-[-0.025em] sm:text-5xl">
-            {titleCase(`${vehicle.marca} ${vehicle.modelo}`)}
-          </h1>
-          <p className="mt-1 text-muted">
-            {titleCase(vehicle.color)} · Consultado el {generated}
-          </p>
-        </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <PlateBadge plate={placa} size="lg" />
-          <PdfButton placa={placa} orderId={paymentId} />
-        </div>
-      </header>
-
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-5">
-          {alerts.length > 0 ? (
-            <Notice tone="warn" icon={<IconAlert className="text-warn" />} title="Puntos a revisar">
-              <ul className="list-disc space-y-1 pl-4">
-                {alerts.map((a) => <li key={a}>{a}</li>)}
-              </ul>
-            </Notice>
-          ) : (
-            <Notice tone="ok" icon={<IconCheck className="text-ok" />} title="Sin alertas en los registros consultados">
-              SOAT y revisión técnica en regla. Aun así, compara los datos con el vehículo y sus documentos.
-            </Notice>
-          )}
-
-          <Section icon={<IconCar width={18} height={18} />} eyebrow="Registro vehicular" title="Identidad del vehículo">
-            <dl>
-              <Row label="Placa" value={formatPlate(vehicle.placa || placa)} mono />
-              <Row label="Marca" value={vehicle.marca} />
-              <Row label="Modelo" value={vehicle.modelo} />
-              <Row label="Color" value={vehicle.color} />
-              <Row label="N° de serie" value={vehicle.serie} mono hint="Tarjeta de propiedad" />
-              <Row label="VIN" value={vehicle.vin} mono hint="Parabrisas y chasis" />
-              <Row label="N° de motor" value={vehicle.motor} mono hint="Bloque del motor" />
-            </dl>
-          </Section>
-
-          <Section
-            icon={<IconShield width={18} height={18} />}
-            eyebrow="Seguro obligatorio"
-            title="SOAT"
-            aside={soatV ? <StatusPill v={soatV} /> : undefined}
-          >
-            {soat === undefined ? (
-              <SourceDown />
-            ) : soat === null ? (
-              <Empty text="No se encontró un SOAT registrado para esta placa." />
-            ) : (
-              <dl>
-                <Row label="Estado" value={soatV?.detail ? `${soatV.label} · ${soatV.detail}` : soat.estado} />
-                <Row label="Aseguradora" value={soat.compania} />
-                <Row label="N° de póliza" value={soat.poliza} mono />
-                <Row label="Vigencia" value={`${formatDate(soat.inicio)} → ${formatDate(soat.fin)}`} />
-              </dl>
-            )}
-          </Section>
-
-          <Section
-            icon={<IconWrench width={18} height={18} />}
-            eyebrow="Inspección técnica"
-            title="Revisión técnica"
-            aside={rtV ? <StatusPill v={rtV} /> : undefined}
-          >
-            {inspections === undefined ? (
-              <SourceDown />
-            ) : !latest ? (
-              <Empty text="No hay revisiones técnicas registradas. Los vehículos particulares la pasan a partir de su cuarto año." />
-            ) : (
-              <>
-                <dl>
-                  <Row label="Último certificado" value={latest.certificado} mono />
-                  <Row label="Resultado" value={latest.resultado} />
-                  <Row label="Vigencia" value={`${formatDate(latest.desde)} → ${formatDate(latest.hasta)}`} />
-                  <Row label="Centro de inspección" value={latest.empresa} />
-                  {latest.observaciones && <Row label="Observaciones" value={latest.observaciones} />}
-                </dl>
-                {inspections.length > 1 && (
-                  <div className="mb-3 mt-2 rounded-xl bg-paper/70 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-faint">Historial</p>
-                    <ol className="mt-3 space-y-2.5">
-                      {inspections.slice(1).map((i) => (
-                        <li key={i.certificado + i.hasta} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                          <span className="font-mono text-xs">{i.certificado}</span>
-                          <span className="text-muted">
-                            {formatDate(i.desde)} → {formatDate(i.hasta)} · {i.resultado}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-              </>
-            )}
-          </Section>
-
-          <p className="px-1 text-xs leading-relaxed text-faint">
-            Información obtenida de registros públicos el {generated} · {site.name} no está afiliado a SUNARP, al MTC ni a
-            la SBS. Los datos pueden tener retrasos respecto a la fuente original. Verifica los documentos originales antes de
-            comprar. Operación N° {paymentId}.
-          </p>
-        </div>
-
-        <aside className="no-print space-y-4 lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-line bg-card p-5 shadow-[var(--shadow-card)]">
-            <p className="font-display font-bold">En persona, comprueba que:</p>
-            <ul className="mt-3 space-y-2.5 text-sm text-ink-2">
-              {["El VIN del parabrisas sea igual al del reporte", "El N° de motor coincida con el del bloque", "El color sea el registrado", "El vendedor tenga la tarjeta de propiedad original"].map((t) => (
-                <li key={t} className="flex gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-signal-deep" />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-2xl border border-dashed border-line-2 p-5 text-sm">
-            <p className="font-medium">Guarda este reporte</p>
-            <p className="mt-1 text-muted">Este enlace queda activo. Agrégalo a favoritos o descarga el PDF.</p>
-          </div>
-          <Link href="/#consultar" className="block rounded-2xl bg-ink p-5 text-paper transition hover:bg-ink-2">
-            <p className="font-display font-bold">¿Otra placa?</p>
-            <p className="mt-1 text-sm text-paper/70">Consulta otro vehículo →</p>
-          </Link>
-        </aside>
-      </div>
+      <FullReportView
+        placa={placa}
+        orderId={orderId}
+        report={report}
+        pdfHref={`/reporte/${placa}/pdf?order_id=${encodeURIComponent(orderId)}`}
+      />
     </>
   );
 }
 
-function SourceDown() {
-  return <Empty text="La fuente no respondió en este momento. Recarga la página en unos minutos: tu pago sigue activo en este enlace." />;
+function SupportButtons({ placa, orderId, reason }: { placa: string; orderId: string; reason: string }) {
+  const wa = whatsappLink(`Hola, pagué el reporte de la placa ${formatPlate(placa)} (operación ${orderId}) y ${reason}.`);
+  return (
+    <>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Link href={`/reporte/${placa}?order_id=${orderId}`} className="rounded-xl bg-ink px-5 py-3 font-medium text-paper">
+          Reintentar
+        </Link>
+        {wa && (
+          <a href={wa} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl border border-line-2 bg-card px-5 py-3 font-medium">
+            <IconChat width={18} height={18} /> Pedir devolución por WhatsApp
+          </a>
+        )}
+      </div>
+      <p className="mt-4 text-xs text-faint">Operación N° {orderId}</p>
+    </>
+  );
 }
 
-function Empty({ text }: { text: string }) {
-  return <p className="py-4 text-sm text-muted">{text}</p>;
-}
-
-// ---------------------------------------------------------------------------
-// Estados especiales
-// ---------------------------------------------------------------------------
-
-function PaidError({ placa, paymentId }: { placa: string; paymentId: string }) {
-  const wa = whatsappLink(`Hola, pagué el reporte de la placa ${formatPlate(placa)} (operación ${paymentId}) y no se pudo generar.`);
+function PaidError({ placa, orderId }: { placa: string; orderId: string }) {
   return (
     <StateCard
       icon={<IconAlert className="text-warn" />}
@@ -407,17 +252,20 @@ function PaidError({ placa, paymentId }: { placa: string; paymentId: string }) {
       text="A veces los registros públicos se demoran. Recarga esta página en unos minutos: tu pago sigue activo en este enlace. Si no se soluciona, escríbenos y te devolvemos el dinero."
       plate={placa}
     >
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href={`/reporte/${placa}?order_id=${paymentId}`} className="rounded-xl bg-ink px-5 py-3 font-medium text-paper">
-          Reintentar
-        </Link>
-        {wa && (
-          <a href={wa} target="_blank" rel="noopener" className="inline-flex items-center gap-2 rounded-xl border border-line-2 bg-card px-5 py-3 font-medium">
-            <IconChat width={18} height={18} /> Escribir por WhatsApp
-          </a>
-        )}
-      </div>
-      <p className="mt-4 text-xs text-faint">Operación N° {paymentId}</p>
+      <SupportButtons placa={placa} orderId={orderId} reason="no se pudo generar" />
+    </StateCard>
+  );
+}
+
+function PaidNotFound({ placa, orderId }: { placa: string; orderId: string }) {
+  return (
+    <StateCard
+      icon={<IconAlert className="text-warn" />}
+      title="Esta placa no figura en los registros"
+      text="Tu pago está confirmado, pero no encontramos datos para esta placa. Puede estar mal escrita o ser muy nueva. Escríbenos con tu número de operación y te devolvemos el dinero."
+      plate={placa}
+    >
+      <SupportButtons placa={placa} orderId={orderId} reason="la placa no figura en los registros" />
     </StateCard>
   );
 }
@@ -430,21 +278,6 @@ function PendingPayment({ placa }: { placa: string }) {
       text="Mercado Pago aún no confirma el pago. Si pagaste en efectivo o por transferencia, puede tardar unos minutos. Recarga esta página para ver tu reporte cuando se confirme."
       plate={placa}
     />
-  );
-}
-
-function NotFound({ placa }: { placa: string }) {
-  return (
-    <StateCard
-      icon={<IconAlert className="text-warn" />}
-      title="No encontramos esta placa"
-      text="Revisa que esté bien escrita (la O y el 0 suelen confundirse). Si el vehículo es muy nuevo, quizá aún no aparece en los registros."
-      plate={placa}
-    >
-      <div className="mt-8 flex justify-center text-left">
-        <PlateSearch />
-      </div>
-    </StateCard>
   );
 }
 
@@ -462,34 +295,6 @@ function InvalidPlate({ raw }: { raw: string }) {
   );
 }
 
-function StateCard({
-  icon,
-  title,
-  text,
-  plate,
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-  plate?: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="rise mx-auto max-w-2xl rounded-3xl border border-line bg-card px-6 py-12 text-center shadow-[var(--shadow-card)] sm:px-12">
-      {plate && (
-        <div className="mb-6">
-          <PlateBadge plate={plate} />
-        </div>
-      )}
-      <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-paper-2">{icon}</span>
-      <h1 className="mt-5 font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{title}</h1>
-      <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted">{text}</p>
-      {children}
-    </div>
-  );
-}
-
 function DemoBanner() {
   if (!isDemoData() && !isDemoPayments()) return null;
   const parts = [isDemoData() && "datos de ejemplo", isDemoPayments() && "pagos simulados"].filter(Boolean).join(" y ");
@@ -500,21 +305,12 @@ function DemoBanner() {
   );
 }
 
-function ReportSkeleton() {
+function Skeleton() {
   return (
-    <div className="animate-pulse" aria-label="Cargando reporte">
-      <div className="h-4 w-40 rounded bg-paper-2" />
-      <div className="mt-4 h-12 w-72 max-w-full rounded-lg bg-paper-2" />
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <div className="space-y-5">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-56 rounded-2xl border border-line bg-card" />
-          ))}
-        </div>
-        <div className="h-96 rounded-2xl border border-line bg-card" />
-      </div>
-      <p className="mt-6 text-center text-sm text-muted">Consultando registros públicos…</p>
+    <div className="mx-auto max-w-xl animate-pulse" aria-label="Cargando">
+      <div className="mx-auto h-6 w-64 rounded bg-paper-2" />
+      <div className="mx-auto mt-8 h-12 w-80 max-w-full rounded-lg bg-paper-2" />
+      <div className="mt-8 h-[30rem] rounded-3xl border border-line bg-card" />
     </div>
   );
 }
-

@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   // El PDF lee las fuentes y el logo desde el disco: hay que incluirlos en la función de Vercel.
   outputFileTracingIncludes: {
     "/reporte/[placa]/pdf": ["./src/pdf/fonts/**", "./public/logo.png"],
+    "/ejemplo/pdf": ["./src/pdf/fonts/**", "./public/logo.png"],
   },
   turbopack: {
     rules: {

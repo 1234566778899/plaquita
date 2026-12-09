@@ -15,7 +15,8 @@ export async function GET(request: Request, ctx: RouteContext<"/reporte/[placa]/
   if (state !== "approved") return new Response("Este reporte no está pagado", { status: 403 });
 
   const report = await buildReport(placa);
-  if (!report) {
+  if (report === "not_found") return new Response("Esta placa no figura en los registros", { status: 404 });
+  if (report === "unavailable") {
     return new Response("La fuente no respondió. Intenta de nuevo en unos minutos.", { status: 503 });
   }
 

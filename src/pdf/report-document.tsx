@@ -132,7 +132,17 @@ function Rows({ rows }: { rows: RowData[] }) {
   );
 }
 
-export function ReportDocument({ placa, orderId, report }: { placa: string; orderId: string; report: FullReportData }) {
+export function ReportDocument({
+  placa,
+  orderId,
+  report,
+  example = false,
+}: {
+  placa: string;
+  orderId: string;
+  report: FullReportData;
+  example?: boolean;
+}) {
   const { vehicle, soat, inspections, latest, soatV, rtV, alerts, generated } = report;
   const plate = formatPlate(placa);
   const hasAlerts = alerts.length > 0;
@@ -152,7 +162,7 @@ export function ReportDocument({ placa, orderId, report }: { placa: string; orde
           {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de react-pdf no admite alt */}
           <Image src={{ data: logo, format: "png" }} style={s.logo} />
           <View style={s.headerRight}>
-            <Text style={s.eyebrow}>Reporte vehicular completo</Text>
+            <Text style={s.eyebrow}>{example ? "Reporte de ejemplo · datos ficticios" : "Reporte vehicular completo"}</Text>
             <Text style={{ fontSize: 8, color: c.muted, marginTop: 2 }}>plaquita.site</Text>
           </View>
         </View>
@@ -280,7 +290,8 @@ export function ReportDocument({ placa, orderId, report }: { placa: string; orde
           <Text style={s.footerText}>
             Información obtenida de registros públicos el {generated} · {site.name} es un servicio independiente: no
             está afiliado a SUNARP, al MTC ni a la SBS. Los datos pueden tener retrasos respecto a la fuente original;
-            verifica los documentos originales antes de comprar. Operación N° {orderId}.
+            verifica los documentos originales antes de comprar.{" "}
+            {example ? "Documento de ejemplo con datos ficticios." : `Operación N° ${orderId}.`}
           </Text>
           <Text style={s.pageNum} render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>

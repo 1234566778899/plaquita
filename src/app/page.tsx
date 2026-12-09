@@ -1,4 +1,5 @@
-import { IconAlert, IconCar, IconCheck, IconDoc, IconLock, IconSearch, IconShield, IconWrench } from "@/components/icons";
+import Link from "next/link";
+import { IconCar, IconCheck, IconClock, IconDoc, IconLock, IconSearch, IconShield, IconWrench } from "@/components/icons";
 import { PlateBadge } from "@/components/plate-badge";
 import { PlateSearch } from "@/components/plate-search";
 import { StatusPill } from "@/components/report-ui";
@@ -26,11 +27,11 @@ export default function Home() {
 function Hero() {
   return (
     <section id="consultar" className="paper-grain relative overflow-hidden scroll-mt-16">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 md:pt-20 lg:grid-cols-[1.1fr_0.9fr]">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-12 md:pt-16 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <p className="rise inline-flex items-center gap-2 rounded-full border border-line-2 bg-card px-3 py-1 text-xs font-medium text-ink-2">
             <span className="h-1.5 w-1.5 rounded-full bg-ok" />
-            Consulta vehicular por placa · Perú
+            Datos de registros públicos del Perú
           </p>
           <h1 className="rise rise-2 mt-6 font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl">
             Revisa la placa{" "}
@@ -41,59 +42,105 @@ function Hero() {
             de cerrar el trato.
           </h1>
           <p className="rise rise-3 mt-6 max-w-lg text-lg leading-relaxed text-ink-2">
-            Datos del vehículo, SOAT y revisión técnica en un solo reporte claro. Para que el auto que te ofrecen sea el
-            que dice ser.
+            SOAT, revisión técnica y datos del vehículo en un solo reporte claro, con PDF incluido. Para que el auto que te
+            ofrecen sea el que dice ser.
           </p>
           <div className="rise rise-3 mt-9">
             <PlateSearch autoFocus />
           </div>
-          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-            {["Resultado en segundos", "Pago seguro con Mercado Pago", "Sin crear cuenta"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <IconCheck width={16} height={16} className="text-ok" />
-                {t}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-1 text-sm text-muted">
+            ¿Quieres ver qué recibes?{" "}
+            <Link href="/ejemplo" className="font-medium text-ink underline underline-offset-4 hover:text-signal-deep">
+              Mira un reporte de ejemplo
+            </Link>
+          </p>
         </div>
-        <SampleReport />
+        <PhoneMockup />
       </div>
+      <TrustStrip />
     </section>
   );
 }
 
-function SampleReport() {
+function TrustStrip() {
+  const items = [
+    { icon: <IconShield width={20} height={20} />, t: "Pago seguro", d: "Procesado por Mercado Pago" },
+    { icon: <IconClock width={20} height={20} />, t: "En segundos", d: "Resultado al instante" },
+    { icon: <IconDoc width={20} height={20} />, t: "PDF incluido", d: "Descárgalo y compártelo" },
+    { icon: <IconCheck width={20} height={20} />, t: "Devolución", d: "Si no podemos generarlo" },
+  ];
   return (
-    <div className="relative mx-auto w-full max-w-md lg:mx-0" aria-label="Ejemplo de reporte">
-      <div className="absolute -inset-x-4 top-8 bottom-[-1rem] -z-0 rotate-3 rounded-3xl border border-line bg-paper-2" />
-      <div className="relative rounded-2xl border border-line bg-card p-6 shadow-[var(--shadow-card)]">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-faint">Reporte de ejemplo</p>
-            <p className="mt-1 font-display text-2xl font-bold">Toyota Yaris</p>
-            <p className="text-sm text-muted">Gris plata</p>
-          </div>
-          <PlateBadge plate="BXR482" size="sm" />
-        </div>
-        <dl className="mt-6 space-y-0 text-sm">
-          {[
-            ["SOAT", <StatusPill key="s" v={{ tone: "ok", label: "Vigente" }} />, "Rimac · vence en 4 meses"],
-            ["Revisión técnica", <StatusPill key="r" v={{ tone: "warn", label: "Por vencer" }} />, "Vence en 18 días"],
-            ["N° de serie / VIN", <span key="v" className="font-mono text-xs">9BRBD48E•••••3127</span>, "Compáralo con el chasis"],
-          ].map(([label, value, hint]) => (
-            <div key={label as string} className="flex items-center justify-between gap-4 border-t border-dashed border-line py-3.5">
-              <dt>
-                <span className="font-medium">{label}</span>
-                <span className="block text-xs text-faint">{hint}</span>
-              </dt>
-              <dd>{value}</dd>
+    <div className="border-y border-line bg-card/70">
+      <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-5 md:grid-cols-4">
+        {items.map((i) => (
+          <li key={i.t} className="flex items-center gap-3 py-5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ink text-paper">{i.icon}</span>
+            <span>
+              <span className="block font-display font-bold leading-tight">{i.t}</span>
+              <span className="block text-xs text-muted">{i.d}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Celular con un reporte de ejemplo: muestra el producto antes de pagar. */
+function PhoneMockup() {
+  return (
+    <div className="relative mx-auto w-full max-w-[22rem] lg:mr-0" aria-label="Ejemplo de reporte en el celular">
+      <div className="absolute left-1/2 top-1/2 -z-0 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal/35 blur-3xl" />
+
+      <div className="relative mx-auto w-[18.5rem] rounded-[2.8rem] bg-ink p-2.5 shadow-[0_40px_80px_-30px_rgb(17_21_25/0.6)]">
+        <div className="relative overflow-hidden rounded-[2.2rem] bg-paper">
+          <div className="absolute left-1/2 top-2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-ink" />
+          <div className="px-4 pb-5 pt-10">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">Reporte completo</span>
+              <span className="rounded-full bg-signal/40 px-2 py-0.5 text-[9px] font-semibold text-signal-deep">Ejemplo</span>
             </div>
-          ))}
-        </dl>
-        <div className="mt-2 flex items-center gap-2 rounded-lg bg-warn-soft px-3 py-2.5 text-xs font-medium text-warn">
-          <IconAlert width={16} height={16} />
-          Pide al vendedor pasar la revisión técnica antes de la compra.
+            <div className="mt-3 flex justify-center">
+              <PlateBadge plate="BXR482" size="md" />
+            </div>
+            <p className="mt-3 text-center font-display text-xl font-extrabold">Chevrolet Sail</p>
+            <p className="text-center text-xs text-muted">Azul oscuro</p>
+
+            <div className="mt-4 flex items-center gap-3 rounded-2xl border border-ok/25 bg-ok-soft/70 p-3">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-ok text-white">
+                <IconCheck width={18} height={18} />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-ok">Sin alertas graves</p>
+                <p className="text-[10px] text-ink-2">1 punto a revisar</p>
+              </div>
+            </div>
+
+            <div className="mt-3 space-y-2">
+              {[
+                { l: "SOAT", d: "La Positiva · vence en 12 días", v: <StatusPill v={{ tone: "warn", label: "Por vencer" }} /> },
+                { l: "Revisión técnica", d: "Aprobada · vence en 5 meses", v: <StatusPill v={{ tone: "ok", label: "Vigente" }} /> },
+                { l: "VIN", d: "Coincide con la serie", v: <span className="font-mono text-[10px]">9BR•••R482</span> },
+              ].map((r) => (
+                <div key={r.l} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2.5">
+                  <div>
+                    <p className="text-xs font-semibold">{r.l}</p>
+                    <p className="text-[10px] text-faint">{r.d}</p>
+                  </div>
+                  {r.v}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-ink py-2.5 text-xs font-semibold text-paper">
+              <IconDoc width={14} height={14} /> Descargar PDF
+            </div>
+          </div>
         </div>
+      </div>
+
+      <div className="absolute -left-20 top-[13.5rem] hidden rotate-[-4deg] rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold shadow-[var(--shadow-card)] sm:block">
+        <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-ok" /> Revisión técnica al día
       </div>
     </div>
   );
@@ -162,8 +209,8 @@ function Includes() {
 
 function HowItWorks() {
   const steps = [
-    { icon: <IconSearch />, title: "Escribe la placa", text: "Te mostramos gratis la marca, el modelo y el color para que confirmes que es el vehículo correcto." },
-    { icon: <IconLock />, title: "Desbloquea el reporte", text: `Pagas ${formatPrice()} con tarjeta, Yape o el medio que prefieras dentro de Mercado Pago.` },
+    { icon: <IconSearch />, title: "Escribe la placa", text: "Ingresa la placa del vehículo que te interesa. No necesitas crear una cuenta." },
+    { icon: <IconLock />, title: "Desbloquea el reporte", text: `Pagas ${formatPrice()} de forma segura con Mercado Pago: tarjeta o saldo de tu cuenta.` },
     { icon: <IconDoc />, title: "Revisa y guarda", text: "El reporte completo aparece al instante. Guárdalo en PDF o vuelve a abrirlo con el mismo enlace." },
   ];
   return (
@@ -229,7 +276,7 @@ function Pricing() {
           id="precio"
           eyebrow="Precio"
           title="Un solo pago. Sin suscripciones."
-          intro="Pagas solo por la placa que te interesa. La vista previa siempre es gratis, así confirmas el vehículo antes de pagar."
+          intro="Pagas solo por la placa que te interesa. Antes de comprar puedes ver un reporte de ejemplo, para que sepas exactamente qué recibes."
         />
         <div className="rounded-3xl border-2 border-ink bg-card p-8 shadow-[var(--shadow-card)]">
           <div className="flex items-baseline justify-between">
@@ -259,7 +306,12 @@ function Pricing() {
           >
             Consultar una placa
           </a>
-          <p className="mt-3 text-center text-xs text-muted">Tarjeta, Yape y más medios vía Mercado Pago</p>
+          <p className="mt-3 text-center text-xs text-muted">
+            Pago seguro con Mercado Pago ·{" "}
+            <Link href="/ejemplo" className="underline underline-offset-2 hover:text-ink">
+              ver ejemplo
+            </Link>
+          </p>
         </div>
       </div>
     </section>

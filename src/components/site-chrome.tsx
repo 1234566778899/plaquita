@@ -13,6 +13,7 @@ export function SiteHeader({ minimal = false }: { minimal?: boolean }) {
             <Link href="/#como-funciona" className="transition-colors hover:text-ink">Cómo funciona</Link>
             <Link href="/#precio" className="transition-colors hover:text-ink">Precio</Link>
             <Link href="/#preguntas" className="transition-colors hover:text-ink">Preguntas</Link>
+            <Link href="/ejemplo" className="transition-colors hover:text-ink">Ver ejemplo</Link>
           </nav>
         )}
         <Link
@@ -62,6 +63,12 @@ export function SiteFooter() {
           aseguradora. La información proviene de registros públicos consultados a través de proveedores de datos y
           puede tener retrasos o errores de la fuente original. Verifica siempre los documentos originales antes de
           comprar.
+          {(site.legalName || site.ruc) && (
+            <span className="mt-2 block">
+              {site.legalName || site.name}
+              {site.ruc && ` · RUC ${site.ruc}`} · Lima, Perú
+            </span>
+          )}
         </p>
       </div>
     </footer>

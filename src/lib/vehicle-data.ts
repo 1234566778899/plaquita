@@ -190,7 +190,7 @@ function isoOffset(days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-function demoVehicle(placa: string): Vehicle | null {
+export function demoVehicle(placa: string): Vehicle | null {
   if (placa.startsWith("ZZ")) return null; // para probar "placa no encontrada"
   const h = hash(placa);
   const v = demoFleet[h % demoFleet.length];
@@ -198,7 +198,7 @@ function demoVehicle(placa: string): Vehicle | null {
   return { placa, ...v, serie: vin, vin, motor: `2NZ${String(h).slice(0, 7)}` };
 }
 
-function demoSoat(placa: string): Soat | null {
+export function demoSoat(placa: string): Soat | null {
   const h = hash(placa);
   const end = [120, 12, -40][h % 3];
   return {
@@ -210,7 +210,7 @@ function demoSoat(placa: string): Soat | null {
   };
 }
 
-function demoInspections(placa: string): Inspection[] {
+export function demoInspections(placa: string): Inspection[] {
   const h = hash(placa);
   const base = {
     empresa: "CENTRO DE INSPECCION TECNICA VEHICULAR LIMA NORTE S.A.C.",
