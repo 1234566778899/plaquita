@@ -17,9 +17,9 @@ npm run dev
 
 ## Cómo funciona
 1. `/reporte/[placa]` — vista previa (solo endpoint `placa`, 5 créditos, cacheado semanas). Limitada por IP y por día.
-2. Botón de pago → `POST /api/checkout` → preferencia en Mercado Pago (`external_reference` = placa).
-3. Mercado Pago vuelve a `/reporte/[placa]?payment_id=…`; el servidor verifica el pago (aprobado, misma placa, monto) y arma el reporte con SOAT + revisión técnica.
-   Sin base de datos: el enlace con `payment_id` es el acceso al reporte.
+2. Botón de pago → `POST /api/checkout` → orden de Checkout Pro (API de Orders, `external_reference` = placa).
+3. Mercado Pago vuelve a `/reporte/[placa]?payment_id=…`; el servidor verifica la orden (`processed`, misma placa, monto) y arma el reporte con SOAT + revisión técnica.
+   Sin base de datos: el enlace con `order_id` es el acceso al reporte.
 
 ## Métricas de validación
 En los logs de Vercel (JSON): `preview`, `checkout_click`, `payment_check`, `api_call`.

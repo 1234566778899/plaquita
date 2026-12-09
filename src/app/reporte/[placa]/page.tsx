@@ -59,7 +59,7 @@ async function Report({
   if (!isValidPlate(placa)) return <InvalidPlate raw={(await params).placa} />;
 
   const sp = await searchParams;
-  const paymentId = String(sp.payment_id ?? sp.collection_id ?? "");
+  const paymentId = String(sp.order_id ?? "");
 
   let paymentNote: "rejected" | null = null;
   if (paymentId) {
@@ -430,7 +430,7 @@ function PaidError({ placa, paymentId }: { placa: string; paymentId: string }) {
       plate={placa}
     >
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href={`/reporte/${placa}?payment_id=${paymentId}`} className="rounded-xl bg-ink px-5 py-3 font-medium text-paper">
+        <Link href={`/reporte/${placa}?order_id=${paymentId}`} className="rounded-xl bg-ink px-5 py-3 font-medium text-paper">
           Reintentar
         </Link>
         {wa && (
