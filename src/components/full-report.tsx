@@ -5,7 +5,7 @@ import { PlateBadge } from "@/components/plate-badge";
 import { Notice, Row, Section, StatusPill } from "@/components/report-ui";
 import { site } from "@/lib/config";
 import { formatPlate } from "@/lib/plate";
-import { allTickets, satTaxDebts, titleCase, type FullReportData } from "@/lib/report";
+import { allTickets, satTaxDebts, titleCase, vehicleInsuranceText, type FullReportData } from "@/lib/report";
 import { formatDate } from "@/lib/vehicle-data";
 
 /** Reporte completo. Lo usan el reporte pagado y la página de ejemplo. */
@@ -221,7 +221,7 @@ export function FullReportView({
                   <Row label="Siniestros cubiertos por SOAT" hint="Últimos 5 años" value={String(sbs.accidentCount)} />
                   <Row
                     label="Seguro vehicular"
-                    value={sbs.vehicleInsurance.length === 0 ? "Sin pólizas registradas" : sbs.vehicleInsurance.map((p) => `${titleCase(p.company)} (${p.status.toLowerCase()})`).join(", ")}
+                    value={vehicleInsuranceText(sbs.vehicleInsurance)}
                   />
                 </dl>
                 {sbs.soat.length > 0 && (

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { site } from "@/lib/config";
 import { formatPlate } from "@/lib/plate";
-import { allTickets, satTaxDebts, titleCase, type FullReportData } from "@/lib/report";
+import { allTickets, satTaxDebts, titleCase, vehicleInsuranceText, type FullReportData } from "@/lib/report";
 import { formatDate, type Validity } from "@/lib/vehicle-data";
 
 // Mismas fuentes y colores que el sitio.
@@ -337,7 +337,7 @@ export function ReportDocument({
                   { label: "Siniestros cubiertos por SOAT", hint: "Últimos 5 años", value: String(sbs.accidentCount) },
                   {
                     label: "Seguro vehicular",
-                    value: sbs.vehicleInsurance.length === 0 ? "Sin pólizas registradas" : sbs.vehicleInsurance.map((p) => `${titleCase(p.company)} (${p.status.toLowerCase()})`).join(", "),
+                    value: vehicleInsuranceText(sbs.vehicleInsurance),
                   },
                 ]}
               />

@@ -40,10 +40,7 @@ async function callCroma<T>(path: string, body: Record<string, unknown>): Promis
   if (res.status === 402) throw new DataUnavailableError("quota");
 
   const json = (await res.json().catch(() => null)) as Envelope<T> | null;
-  if (res.status === 200) {
-    console.log(JSON.stringify({ event: "croma_shape", path, keys: Object.keys(json ?? {}), dataKeys: Object.keys(json?.data ?? {}) }));
-    return json?.data ?? null;
-  }
+  if (res.status === 200) return json?.data ?? null;
   if (res.status !== 202) {
     console.error("croma_error", path, res.status, JSON.stringify(json).slice(0, 300));
     throw new DataUnavailableError("provider");

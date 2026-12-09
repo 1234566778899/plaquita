@@ -195,6 +195,14 @@ export function satTaxDebts(r: Pick<FullReportData, "satLima">) {
   return (r.satLima?.debts ?? []).filter((d) => !TICKET_RE.test(`${d.group} ${d.concept}`));
 }
 
+/** Seguro vehicular (no SOAT): la póliza vigente o, si no hay, cuántas tuvo. */
+export function vehicleInsuranceText(policies: { company: string; status: string; end: string }[]) {
+  if (policies.length === 0) return "Sin pólizas registradas";
+  const active = policies.filter((p) => /vigente/i.test(p.status));
+  if (active.length > 0) return active.map((p) => `${titleCase(p.company)} · vigente`).join(", ");
+  return `Sin póliza vigente (registra ${policies.length} anterior${policies.length === 1 ? "" : "es"})`;
+}
+
 export function titleCase(s: string) {
   return s.toLowerCase().replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase());
 }
