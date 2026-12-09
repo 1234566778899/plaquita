@@ -5,9 +5,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // El PDF lee las fuentes y el logo desde el disco: hay que incluirlos en la función de Vercel.
   outputFileTracingIncludes: {
-    "/reporte/[placa]/pdf": ["./src/pdf/fonts/**"],
-    "/ejemplo/pdf": ["./src/pdf/fonts/**"],
-    "/opengraph-image": ["./src/pdf/fonts/**"],
+    "/reporte/[placa]/pdf": ["./src/pdf/fonts/**", "./public/brand-mark.png"],
+    "/ejemplo/pdf": ["./src/pdf/fonts/**", "./public/brand-mark.png"],
+    "/opengraph-image": ["./src/pdf/fonts/**", "./public/brand-mark.png"],
+    "/icon": ["./public/brand-mark.png"],
+    "/apple-icon": ["./public/brand-mark.png"],
   },
   turbopack: {
     rules: {

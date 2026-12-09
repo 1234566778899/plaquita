@@ -1,5 +1,6 @@
 import path from "node:path";
-import { Circle, Document, Font, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { readFileSync } from "node:fs";
+import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { site } from "@/lib/config";
 import { formatPlate } from "@/lib/plate";
 import { allTickets, satTaxDebts, titleCase, type FullReportData } from "@/lib/report";
@@ -26,18 +27,17 @@ Font.registerHyphenationCallback((word) => [word]); // no cortar palabras con gu
 
 const ACCENT = "#2457e6";
 
-/** Logo: el mismo ícono del sitio (placa con lupa) y el nombre en Geist. */
+const mark = readFileSync(path.join(process.cwd(), "public/brand-mark.png"));
+
+/** Logo: el mismo ícono del sitio ("P con auto") y el nombre en Geist. */
 function Logo() {
   return (
     <View style={{ flexDirection: "row", alignItems: "center" }}>
-      <Svg width={22} height={22} viewBox="0 0 32 32">
-        <Rect x={0} y={0} width={32} height={32} rx={8.5} fill={ACCENT} />
-        <Rect x={5} y={9} width={22} height={15} rx={3.2} fill="#ffffff" />
-        <Path d="M8.2 9h15.6a3.2 3.2 0 0 1 3.2 3.2v.3H5v-.3A3.2 3.2 0 0 1 8.2 9z" fill="#0b0d12" />
-        <Circle cx={15} cy={17.6} r={3.3} stroke={ACCENT} strokeWidth={1.9} fill="none" />
-        <Path d="M17.5 20.1l2.6 2.4" stroke={ACCENT} strokeWidth={1.9} strokeLinecap="round" />
-      </Svg>
-      <Text style={{ fontFamily: "Geist", fontWeight: 600, fontSize: 15, letterSpacing: -0.6, marginLeft: 6 }}>{site.name}</Text>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de react-pdf no admite alt */}
+      <Image src={{ data: mark, format: "png" }} style={{ width: 22, height: 22 }} />
+      <Text style={{ fontFamily: "Geist", fontWeight: 600, fontSize: 15, letterSpacing: -0.7, marginLeft: 6 }}>
+        Plaqu<Text style={{ color: ACCENT }}>ita</Text>
+      </Text>
     </View>
   );
 }

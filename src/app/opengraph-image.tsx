@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { BrandMark, brand } from "@/lib/brand";
+import { brand, brandMarkDataUrl } from "@/lib/brand";
 import { site } from "@/lib/config";
 
 export const alt = `${site.name} · Consulta vehicular por placa en Perú`;
@@ -9,9 +9,10 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OpengraphImage() {
-  const [semibold, medium] = await Promise.all([
+  const [semibold, medium, mark] = await Promise.all([
     readFile(join(process.cwd(), "src/pdf/fonts/geist-latin-600-normal.woff")),
     readFile(join(process.cwd(), "src/pdf/fonts/geist-latin-500-normal.woff")),
+    brandMarkDataUrl(),
   ]);
   return new ImageResponse(
     (
@@ -29,8 +30,11 @@ export default async function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <BrandMark size={64} />
-          <span style={{ fontSize: 46, fontWeight: 600, letterSpacing: "-0.04em" }}>{site.name}</span>
+          { }
+          <img src={mark} width={76} height={76} alt="" />
+          <span style={{ fontSize: 50, fontWeight: 600, letterSpacing: "-0.045em" }}>
+            Plaqu<span style={{ color: brand.accent }}>ita</span>
+          </span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 104, fontWeight: 600, letterSpacing: "-0.05em", lineHeight: 0.98 }}>
           <span>Más datos.</span>
