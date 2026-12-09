@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconCar, IconCheck, IconClock, IconDoc, IconLock, IconSearch, IconShield, IconWrench } from "@/components/icons";
+import { IconAlert, IconCar, IconCheck, IconClock, IconDoc, IconLock, IconSearch, IconShield, IconWrench } from "@/components/icons";
 import { PlateBadge } from "@/components/plate-badge";
 import { PlateSearch } from "@/components/plate-search";
 import { StatusPill } from "@/components/report-ui";
@@ -42,7 +42,7 @@ function Hero() {
             de cerrar el trato.
           </h1>
           <p className="rise rise-3 mt-6 max-w-lg text-lg leading-relaxed text-ink-2">
-            SOAT, revisión técnica y datos del vehículo en un solo reporte claro, con PDF incluido. Para que el auto que te
+            Papeletas, orden de captura, alerta de robo, siniestros, SOAT y revisión técnica en un solo reporte claro, con PDF incluido. Para que el auto que te
             ofrecen sea el que dice ser.
           </p>
           <div className="rise rise-3 mt-9">
@@ -162,21 +162,39 @@ function Includes() {
   const items = [
     {
       icon: <IconCar />,
-      title: "Identidad del vehículo",
-      text: "Marca, modelo, color, número de serie, VIN y motor según el registro. Compáralos con la tarjeta de propiedad y con lo grabado en el auto.",
+      title: "Identidad y registro",
+      text: "Marca, modelo, año, color, serie, VIN y motor, más el estado registral en SUNARP. Compáralos con la tarjeta de propiedad y con el auto.",
       tag: "Detecta clonaciones",
     },
     {
+      icon: <IconLock />,
+      title: "Robo y orden de captura",
+      text: "Si SUNARP tiene una alerta de robo y si el SAT de Lima registra una orden de captura sobre el vehículo.",
+      tag: "Evita comprar un problema",
+    },
+    {
+      icon: <IconDoc />,
+      title: "Papeletas y deudas",
+      text: "Papeletas del SAT de Lima, SUTRAN y Callao, con montos, más impuesto vehicular pendiente en el SAT.",
+      tag: "Deudas que se heredan",
+    },
+    {
       icon: <IconShield />,
-      title: "SOAT",
-      text: "Si tiene SOAT vigente, con qué aseguradora, número de póliza y fecha exacta de vencimiento.",
-      tag: "Evita multas",
+      title: "SOAT y siniestros",
+      text: "SOAT vigente con aseguradora y vencimiento, historial de pólizas y siniestros de los últimos 5 años según la SBS.",
+      tag: "Historial de choques",
     },
     {
       icon: <IconWrench />,
       title: "Revisión técnica",
       text: "Último certificado, resultado de la inspección, vigencia y el historial de revisiones anteriores.",
       tag: "Estado mecánico",
+    },
+    {
+      icon: <IconAlert />,
+      title: "Alertas claras",
+      text: "Todo lo importante resumido arriba, en rojo o ámbar, para que no se te pase nada antes de pagar por el auto.",
+      tag: "En un vistazo",
     },
   ];
   return (
@@ -199,8 +217,8 @@ function Includes() {
           ))}
         </div>
         <div className="mt-6 rounded-2xl border border-dashed border-line-2 p-5 text-sm text-muted">
-          <span className="font-semibold text-ink">Por ahora no incluye</span> papeletas, gravámenes ni datos del
-          propietario. Preferimos decírtelo antes de que pagues.
+          <span className="font-semibold text-ink">No incluye</span> nombres de propietarios (son datos personales) ni el
+          detalle de gravámenes, que solo da el certificado oficial de SUNARP. Preferimos decírtelo antes de que pagues.
         </div>
       </div>
     </section>

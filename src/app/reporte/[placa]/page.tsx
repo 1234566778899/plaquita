@@ -135,7 +135,7 @@ function Checkout({ placa, rejected }: { placa: string; rejected: boolean }) {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-display text-lg font-bold">Reporte vehicular completo</p>
-              <p className="mt-0.5 text-sm text-muted">Vehículo, SOAT y revisión técnica</p>
+              <p className="mt-0.5 text-sm text-muted">Robo, captura, papeletas, deudas, SOAT, siniestros y revisión técnica</p>
             </div>
             <div className="text-right">
               <p className="font-display text-4xl font-extrabold leading-none tracking-tight">{formatPrice()}</p>

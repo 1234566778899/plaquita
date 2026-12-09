@@ -3,7 +3,7 @@ import path from "node:path";
 import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { site } from "@/lib/config";
 import { formatPlate } from "@/lib/plate";
-import { titleCase, type FullReportData } from "@/lib/report";
+import { allTickets, satTaxDebts, titleCase, type FullReportData } from "@/lib/report";
 import { formatDate, type Validity } from "@/lib/vehicle-data";
 
 // Mismas fuentes y colores que el sitio.
@@ -99,9 +99,21 @@ function Pill({ v }: { v: Pick<Validity, "tone" | "label"> }) {
   );
 }
 
-function Section({ eyebrow, title, pill, children }: { eyebrow: string; title: string; pill?: Validity | null; children: React.ReactNode }) {
+function Section({
+  eyebrow,
+  title,
+  pill,
+  wrap = false,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  pill?: Pick<Validity, "tone" | "label"> | null;
+  wrap?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <View style={s.section} wrap={false}>
+    <View style={s.section} wrap={wrap}>
       <View style={s.sectionHead}>
         <View>
           <Text style={s.eyebrow}>{eyebrow}</Text>
@@ -143,10 +155,15 @@ export function ReportDocument({
   report: FullReportData;
   example?: boolean;
 }) {
-  const { vehicle, soat, inspections, latest, soatV, rtV, alerts, generated } = report;
+  const { vehicle, sunarp, soat, sbs, inspections, latest, soatV, rtV, alerts, generated, capture, satLima } = report;
   const plate = formatPlate(placa);
   const hasAlerts = alerts.length > 0;
-  const alertTone = hasAlerts ? tone.warn : tone.ok;
+  const hasBad = alerts.some((a) => a.tone === "bad");
+  const alertTone = hasBad ? tone.bad : hasAlerts ? tone.warn : tone.ok;
+  const tickets = allTickets(report);
+  const taxes = satTaxDebts(report);
+  const down = "La fuente no respondió al generar este documento.";
+  const theftBad = Boolean(sunarp?.theftAlert) || Boolean(capture?.hasOrder);
 
   return (
     <Document
@@ -185,13 +202,14 @@ export function ReportDocument({
           </Text>
           {hasAlerts ? (
             alerts.map((a) => (
-              <Text key={a} style={{ color: c.ink2, marginTop: 2 }}>
-                •  {a}
+              <Text key={a.text} style={{ color: a.tone === "bad" ? c.bad : c.ink2, marginTop: 2 }}>
+                •  {a.text}
               </Text>
             ))
           ) : (
             <Text style={{ color: c.ink2 }}>
-              SOAT y revisión técnica en regla. Aun así, compara los datos con el vehículo y sus documentos.
+              Sin papeletas, deudas, alertas de robo ni orden de captura; SOAT y revisión técnica en regla. Aun así, compara
+              los datos con el vehículo y sus documentos.
             </Text>
           )}
         </View>
@@ -203,11 +221,70 @@ export function ReportDocument({
               { label: "Marca", value: vehicle.marca },
               { label: "Modelo", value: vehicle.modelo },
               { label: "Color", value: vehicle.color },
+              ...(sunarp?.modelYear ? [{ label: "Año del modelo", value: sunarp.modelYear }] : []),
+              ...(sunarp?.status ? [{ label: "Estado registral", value: titleCase(sunarp.status) }] : []),
+              ...(sunarp?.registryOffice ? [{ label: "Oficina registral", value: titleCase(sunarp.registryOffice) }] : []),
+              ...(sunarp?.previousPlate ? [{ label: "Placa anterior", value: sunarp.previousPlate, mono: true }] : []),
               { label: "N° de serie", value: vehicle.serie, mono: true, hint: "Tarjeta de propiedad" },
               { label: "VIN", value: vehicle.vin, mono: true, hint: "Parabrisas y chasis" },
               { label: "N° de motor", value: vehicle.motor, mono: true, hint: "Bloque del motor" },
             ]}
           />
+        </Section>
+
+        <Section
+          eyebrow="SUNARP · SAT Lima"
+          title="Robo y orden de captura"
+          pill={sunarp === undefined && capture === undefined ? null : theftBad ? { tone: "bad", label: "Con alerta" } : { tone: "ok", label: "Sin alertas" }}
+        >
+          <Rows
+            rows={[
+              { label: "Alerta de robo", hint: "SUNARP", value: sunarp === undefined ? "La fuente no respondió" : sunarp?.theftAlert || "Sin alerta de robo registrada" },
+              {
+                label: "Orden de captura",
+                hint: "Provincia de Lima",
+                value: capture === undefined ? "La fuente no respondió" : capture.hasOrder ? capture.message || "Tiene orden de captura" : "Sin orden de captura",
+              },
+              ...(sunarp?.annotations ? [{ label: "Anotaciones registrales", value: sunarp.annotations }] : []),
+            ]}
+          />
+        </Section>
+
+        <Section
+          eyebrow="SAT Lima · SUTRAN · Callao"
+          title="Papeletas e infracciones"
+          wrap={tickets.length > 8}
+          pill={tickets.length > 0 ? { tone: "bad", label: `${tickets.length} registrada${tickets.length === 1 ? "" : "s"}` } : { tone: "ok", label: "Sin papeletas" }}
+        >
+          {tickets.length === 0 ? (
+            <View style={s.rows}>
+              <Text style={s.empty}>No encontramos papeletas ni infracciones pendientes en las fuentes consultadas.</Text>
+            </View>
+          ) : (
+            <Rows
+              rows={tickets.map((t) => ({
+                label: `${t.source}${t.code ? ` · ${t.code}` : ""}`,
+                hint: [t.number ? `N° ${t.number}` : "", t.date ? formatDate(t.date) : ""].filter(Boolean).join(" · "),
+                value: `${t.detail || "Infracción"}${t.amount ? `  ·  S/ ${t.amount.toFixed(2)}` : ""}`,
+              }))}
+            />
+          )}
+        </Section>
+
+        <Section
+          eyebrow="SAT Lima"
+          title="Impuesto vehicular y otras deudas"
+          pill={satLima === undefined ? null : taxes.length > 0 ? { tone: "bad", label: "Con deuda" } : { tone: "ok", label: "Sin deuda" }}
+        >
+          {satLima === undefined ? (
+            <View style={s.rows}><Text style={s.empty}>{down}</Text></View>
+          ) : taxes.length === 0 ? (
+            <View style={s.rows}>
+              <Text style={s.empty}>Sin deudas de impuesto vehicular ni otras deudas pendientes en el SAT de Lima.</Text>
+            </View>
+          ) : (
+            <Rows rows={taxes.map((d) => ({ label: `${d.group || "Deuda"}${d.year ? ` ${d.year}` : ""}`, value: `S/ ${d.amount.toFixed(2)}`, hint: d.dueDate ? `Vence ${formatDate(d.dueDate)}` : undefined }))} />
+          )}
         </Section>
 
         <Section eyebrow="Seguro obligatorio" title="SOAT" pill={soatV}>
@@ -228,6 +305,43 @@ export function ReportDocument({
                 { label: "Vigencia", value: `${formatDate(soat.inicio)}  –  ${formatDate(soat.fin)}` },
               ]}
             />
+          )}
+        </Section>
+
+        <Section
+          eyebrow="SBS"
+          title="Siniestros y seguros"
+          pill={sbs ? (sbs.accidentCount > 0 ? { tone: "warn", label: `${sbs.accidentCount} siniestro${sbs.accidentCount === 1 ? "" : "s"}` } : { tone: "ok", label: "Sin siniestros" }) : null}
+        >
+          {sbs === undefined ? (
+            <View style={s.rows}><Text style={s.empty}>{down}</Text></View>
+          ) : sbs === null ? (
+            <View style={s.rows}><Text style={s.empty}>La SBS no tiene registros de seguros para esta placa.</Text></View>
+          ) : (
+            <>
+              <Rows
+                rows={[
+                  { label: "Siniestros cubiertos por SOAT", hint: "Últimos 5 años", value: String(sbs.accidentCount) },
+                  {
+                    label: "Seguro vehicular",
+                    value: sbs.vehicleInsurance.length === 0 ? "Sin pólizas registradas" : sbs.vehicleInsurance.map((p) => `${titleCase(p.company)} (${p.status.toLowerCase()})`).join(", "),
+                  },
+                ]}
+              />
+              {sbs.soat.length > 0 && (
+                <View style={s.historyBox}>
+                  <Text style={[s.eyebrow, { marginBottom: 4 }]}>Historial de SOAT</Text>
+                  {sbs.soat.map((p, i) => (
+                    <View key={`${p.number}-${i}`} style={s.historyRow}>
+                      <Text>{titleCase(p.company)}</Text>
+                      <Text style={{ color: c.muted }}>
+                        {formatDate(p.start)} – {formatDate(p.end)} · {p.status.toLowerCase()}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </>
           )}
         </Section>
 
@@ -289,7 +403,7 @@ export function ReportDocument({
         <View style={s.footer} fixed>
           <Text style={s.footerText}>
             Información obtenida de registros públicos el {generated} · {site.name} es un servicio independiente: no
-            está afiliado a SUNARP, al MTC ni a la SBS. Los datos pueden tener retrasos respecto a la fuente original;
+            está afiliado a SUNARP, al MTC, a la SBS, al SAT ni a SUTRAN. Los datos pueden tener retrasos respecto a la fuente original;
             verifica los documentos originales antes de comprar.{" "}
             {example ? "Documento de ejemplo con datos ficticios." : `Operación N° ${orderId}.`}
           </Text>
