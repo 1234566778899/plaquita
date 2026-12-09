@@ -22,6 +22,8 @@ function headers(extra: Record<string, string> = {}) {
 export async function createCheckout(placa: string, origin: string): Promise<string> {
   const reportUrl = `${origin}/reporte/${placa}`;
   if (isDemoPayments()) return `${reportUrl}?order_id=${DEMO_ORDER_ID}`;
+  // Nunca cobrar dinero real por datos de ejemplo.
+  if (isDemoData()) throw new Error("Pagos reales bloqueados: falta JSONPE_TOKEN");
 
   const amount = reportPrice.toFixed(2);
   const isPublicUrl = origin.startsWith("https://");

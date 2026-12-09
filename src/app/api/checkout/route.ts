@@ -14,7 +14,8 @@ export async function POST(request: Request) {
   try {
     const url = await createCheckout(placa, origin);
     return Response.json({ url });
-  } catch {
+  } catch (e) {
+    console.error("checkout_error", e instanceof Error ? e.message : e);
     return Response.json(
       { error: "No pudimos conectar con Mercado Pago. Intenta de nuevo en un momento." },
       { status: 502 },
