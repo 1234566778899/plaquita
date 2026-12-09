@@ -25,8 +25,9 @@ export default function Privacidad() {
       </ul>
       <h2>Proveedores</h2>
       <p>
-        Usamos proveedores para alojar el sitio, procesar pagos (Mercado Pago), medir visitas de forma agregada y consultar
-        registros públicos de vehículos.
+        Usamos proveedores para alojar el sitio, procesar pagos (Mercado Pago), medir visitas de forma agregada (Vercel Analytics y
+        Google Analytics) y consultar registros públicos de vehículos. Google Analytics usa cookies para contar visitas;
+        puedes bloquearlas desde la configuración de tu navegador.
       </p>
       <h2>Tus derechos</h2>
       <p>
