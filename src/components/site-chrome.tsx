@@ -33,7 +33,7 @@ export function SiteFooter() {
     <footer className="no-print mt-auto border-t border-line bg-white">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="max-w-sm">
-          <Logo className="h-7 w-auto" />
+          <Logo size="sm" />
           <p className="mt-2 text-sm leading-relaxed text-muted">
             Reúne información pública de vehículos en un solo reporte, fácil de leer, para que compres con más
             tranquilidad.

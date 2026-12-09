@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Document, Font, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Circle, Document, Font, Page, Path, Rect, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { site } from "@/lib/config";
 import { formatPlate } from "@/lib/plate";
 import { allTickets, satTaxDebts, titleCase, type FullReportData } from "@/lib/report";
@@ -9,10 +8,10 @@ import { formatDate, type Validity } from "@/lib/vehicle-data";
 // Mismas fuentes y colores que el sitio.
 const fontDir = path.join(process.cwd(), "src/pdf/fonts");
 Font.register({
-  family: "Bricolage",
+  family: "Geist",
   fonts: [
-    { src: path.join(fontDir, "bricolage-grotesque-latin-700-normal.woff"), fontWeight: 700 },
-    { src: path.join(fontDir, "bricolage-grotesque-latin-800-normal.woff"), fontWeight: 800 },
+    { src: path.join(fontDir, "geist-latin-500-normal.woff"), fontWeight: 500 },
+    { src: path.join(fontDir, "geist-latin-600-normal.woff"), fontWeight: 600 },
   ],
 });
 Font.register({
@@ -25,16 +24,32 @@ Font.register({
 Font.register({ family: "Mono", src: path.join(fontDir, "jetbrains-mono-latin-400-normal.woff") });
 Font.registerHyphenationCallback((word) => [word]); // no cortar palabras con guiones
 
-const logo = readFileSync(path.join(process.cwd(), "public/logo.png"));
+const ACCENT = "#2457e6";
+
+/** Logo: el mismo ícono del sitio (placa con lupa) y el nombre en Geist. */
+function Logo() {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      <Svg width={22} height={22} viewBox="0 0 32 32">
+        <Rect x={0} y={0} width={32} height={32} rx={8.5} fill={ACCENT} />
+        <Rect x={5} y={9} width={22} height={15} rx={3.2} fill="#ffffff" />
+        <Path d="M8.2 9h15.6a3.2 3.2 0 0 1 3.2 3.2v.3H5v-.3A3.2 3.2 0 0 1 8.2 9z" fill="#0b0d12" />
+        <Circle cx={15} cy={17.6} r={3.3} stroke={ACCENT} strokeWidth={1.9} fill="none" />
+        <Path d="M17.5 20.1l2.6 2.4" stroke={ACCENT} strokeWidth={1.9} strokeLinecap="round" />
+      </Svg>
+      <Text style={{ fontFamily: "Geist", fontWeight: 600, fontSize: 15, letterSpacing: -0.6, marginLeft: 6 }}>{site.name}</Text>
+    </View>
+  );
+}
 
 const c = {
-  ink: "#111519",
+  ink: "#0b0d12",
   ink2: "#262c33",
   muted: "#5c6470",
   faint: "#8a9099",
-  line: "#ddd6c8",
-  paper: "#f3efe6",
-  card: "#fffdf8",
+  line: "#e5e6ea",
+  paper: "#f3f4f7",
+  card: "#ffffff",
   signal: "#ffc93c",
   ok: "#0d6e52",
   okSoft: "#dcefe6",
@@ -54,20 +69,19 @@ const tone = {
 const s = StyleSheet.create({
   page: { fontFamily: "Instrument", fontSize: 9.5, color: c.ink, paddingTop: 36, paddingBottom: 64, paddingHorizontal: 40 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 14, marginBottom: 18, borderBottomWidth: 1, borderBottomColor: c.line },
-  logo: { height: 22, width: 22 * (1200 / 214) },
   headerRight: { alignItems: "flex-end" },
   eyebrow: { fontFamily: "Mono", fontSize: 7, letterSpacing: 1.2, color: c.faint, textTransform: "uppercase" },
   hero: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 4, marginBottom: 18 },
-  title: { fontFamily: "Bricolage", fontWeight: 800, fontSize: 26, letterSpacing: -0.6, marginTop: 4 },
+  title: { fontFamily: "Geist", fontWeight: 600, fontSize: 26, letterSpacing: -0.6, marginTop: 4 },
   subtitle: { color: c.muted, fontSize: 10, marginTop: 3 },
   plate: { borderWidth: 2, borderColor: c.ink, borderRadius: 6, width: 132, overflow: "hidden", backgroundColor: "#ffffff" },
   plateBand: { backgroundColor: c.ink, color: "#ffffff", fontSize: 5.5, letterSpacing: 3, textAlign: "center", paddingVertical: 1.5, fontWeight: 600 },
-  plateText: { fontFamily: "Bricolage", fontWeight: 800, fontSize: 22, letterSpacing: 2.5, textAlign: "center", paddingVertical: 5 },
+  plateText: { fontFamily: "Geist", fontWeight: 600, fontSize: 22, letterSpacing: 2.5, textAlign: "center", paddingVertical: 5 },
   alert: { borderRadius: 8, padding: 10, marginBottom: 14, borderWidth: 1 },
   alertTitle: { fontWeight: 600, fontSize: 10, marginBottom: 3 },
   section: { borderWidth: 1, borderColor: c.line, borderRadius: 10, backgroundColor: c.card, marginBottom: 12 },
   sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.line },
-  sectionTitle: { fontFamily: "Bricolage", fontWeight: 700, fontSize: 12.5, marginTop: 2 },
+  sectionTitle: { fontFamily: "Geist", fontWeight: 600, fontSize: 12.5, marginTop: 2 },
   rows: { paddingHorizontal: 14, paddingVertical: 2 },
   row: { flexDirection: "row", paddingVertical: 6.5, borderBottomWidth: 0.75, borderBottomColor: c.line, borderBottomStyle: "dashed" },
   rowLast: { borderBottomWidth: 0 },
@@ -176,8 +190,7 @@ export function ReportDocument({
     >
       <Page size="A4" style={s.page}>
         <View style={s.header} fixed>
-          {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de react-pdf no admite alt */}
-          <Image src={{ data: logo, format: "png" }} style={s.logo} />
+          <Logo />
           <View style={s.headerRight}>
             <Text style={s.eyebrow}>{example ? "Reporte de ejemplo · datos ficticios" : "Reporte vehicular completo"}</Text>
             <Text style={{ fontSize: 8, color: c.muted, marginTop: 2 }}>plaquita.site</Text>
@@ -385,7 +398,7 @@ export function ReportDocument({
         </Section>
 
         <View style={s.checklist} wrap={false}>
-          <Text style={{ fontFamily: "Bricolage", fontWeight: 700, fontSize: 11.5 }}>En persona, comprueba que:</Text>
+          <Text style={{ fontFamily: "Geist", fontWeight: 600, fontSize: 11.5 }}>En persona, comprueba que:</Text>
           {[
             "El VIN del parabrisas y del chasis sea igual al de este reporte.",
             "El N° de motor coincida con el grabado en el bloque.",
