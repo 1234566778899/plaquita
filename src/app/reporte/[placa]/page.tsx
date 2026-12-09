@@ -7,22 +7,19 @@ import { CheckoutButton } from "@/components/checkout-button";
 import { IconAlert, IconCar, IconChat, IconCheck, IconClock, IconLock, IconShield, IconWrench } from "@/components/icons";
 import { PlateBadge } from "@/components/plate-badge";
 import { PlateSearch } from "@/components/plate-search";
-import { PrintButton } from "@/components/print-button";
+import { PdfButton } from "@/components/pdf-button";
 import { Notice, Row, Section, StatusPill } from "@/components/report-ui";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { formatPrice, site, whatsappLink } from "@/lib/config";
 import { checkPayment, isDemoPayments } from "@/lib/mercadopago";
 import { formatPlate, isValidPlate, normalizePlate } from "@/lib/plate";
 import { takePreviewSlot } from "@/lib/rate-limit";
+import { buildReport, titleCase } from "@/lib/report";
 import {
   DataUnavailableError,
   formatDate,
-  getInspections,
-  getSoat,
   getVehicle,
   isDemoData,
-  parseDate,
-  validity,
   type Vehicle,
 } from "@/lib/vehicle-data";
 
@@ -247,28 +244,9 @@ function LockedSection({ icon, eyebrow, title, rows }: { icon: React.ReactNode; 
 // ---------------------------------------------------------------------------
 
 async function FullReport({ placa, paymentId }: { placa: string; paymentId: string }) {
-  const [v, s, r] = await Promise.allSettled([getVehicle(placa), getSoat(placa), getInspections(placa)]);
-  const vehicle = v.status === "fulfilled" ? v.value : undefined;
-
-  if (!vehicle) return <PaidError placa={placa} paymentId={paymentId} />;
-
-  const soat = s.status === "fulfilled" ? s.value : undefined;
-  const inspections =
-    r.status === "fulfilled"
-      ? [...r.value].sort((a, b) => (parseDate(b.hasta)?.getTime() ?? 0) - (parseDate(a.hasta)?.getTime() ?? 0))
-      : undefined;
-  const latest = inspections?.[0];
-
-  const soatV = soat ? validity(soat.fin, soat.estado) : null;
-  const rtV = latest ? validity(latest.hasta, latest.estado) : null;
-  const generated = new Date().toLocaleString("es-PE", { dateStyle: "long", timeStyle: "short", timeZone: "America/Lima" });
-
-  const alerts: string[] = [];
-  if (soat === null) alerts.push("No encontramos un SOAT registrado para esta placa.");
-  if (soatV?.tone === "bad") alerts.push("El SOAT está vencido: circular así es una infracción.");
-  if (inspections && inspections.length === 0) alerts.push("No hay revisiones técnicas registradas (puede ser normal en autos de menos de 3 años).");
-  if (rtV?.tone === "bad") alerts.push("La revisión técnica está vencida.");
-  if (latest && /desaprob/i.test(latest.resultado)) alerts.push("La última revisión técnica figura como desaprobada.");
+  const report = await buildReport(placa);
+  if (!report) return <PaidError placa={placa} paymentId={paymentId} />;
+  const { vehicle, soat, inspections, latest, soatV, rtV, alerts, generated } = report;
 
   return (
     <>
@@ -287,7 +265,7 @@ async function FullReport({ placa, paymentId }: { placa: string; paymentId: stri
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
           <PlateBadge plate={placa} size="lg" />
-          <PrintButton />
+          <PdfButton placa={placa} orderId={paymentId} />
         </div>
       </header>
 
@@ -376,7 +354,7 @@ async function FullReport({ placa, paymentId }: { placa: string; paymentId: stri
           </Section>
 
           <p className="px-1 text-xs leading-relaxed text-faint">
-            Información obtenida de registros públicos el {generated}. {site.name} no está afiliado a SUNARP, al MTC ni a
+            Información obtenida de registros públicos el {generated} · {site.name} no está afiliado a SUNARP, al MTC ni a
             la SBS. Los datos pueden tener retrasos respecto a la fuente original. Verifica los documentos originales antes de
             comprar. Operación N° {paymentId}.
           </p>
@@ -396,7 +374,7 @@ async function FullReport({ placa, paymentId }: { placa: string; paymentId: stri
           </div>
           <div className="rounded-2xl border border-dashed border-line-2 p-5 text-sm">
             <p className="font-medium">Guarda este reporte</p>
-            <p className="mt-1 text-muted">Este enlace queda activo. Agrégalo a favoritos o descárgalo en PDF.</p>
+            <p className="mt-1 text-muted">Este enlace queda activo. Agrégalo a favoritos o descarga el PDF.</p>
           </div>
           <Link href="/#consultar" className="block rounded-2xl bg-ink p-5 text-paper transition hover:bg-ink-2">
             <p className="font-display font-bold">¿Otra placa?</p>
@@ -540,6 +518,3 @@ function ReportSkeleton() {
   );
 }
 
-function titleCase(s: string) {
-  return s.toLowerCase().replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase());
-}

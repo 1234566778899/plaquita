@@ -83,3 +83,8 @@ export const IconChat = (p: P) => (
     <path d="M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 9 19.1l-4.5.4z" />
   </svg>
 );
+export const IconDownload = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" />
+  </svg>
+);
